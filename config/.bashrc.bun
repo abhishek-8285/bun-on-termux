@@ -1,0 +1,65 @@
+# Bun Environment Configuration for Termux
+# Add this to your ~/.bashrc or source it separately
+
+# Bun paths
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# glibc environment for Bun
+export GLRUN_ROOT="$PREFIX/glibc"
+export GLIBC_PREFIX="$PREFIX/glibc"
+
+# Preload getcwd shim (fixes Android compatibility)
+export LD_PRELOAD="$PREFIX/glibc/lib/libgetcwd_shim.so"
+
+# Bun aliases
+alias bi='bun install'
+alias ba='bun add'
+alias bad='bun add -d'
+alias br='bun run'
+alias bt='bun test'
+alias bb='bun build'
+
+# Quick functions
+bun-new() {
+    # Create new Bun project
+    if [ -z "$1" ]; then
+        echo "Usage: bun-new <project-name>"
+        return 1
+    fi
+    bun init "$1" && cd "$1" && echo "✅ Project '$1' created!"
+}
+
+bun-server() {
+    # Start development server
+    if [ -f "src/index.ts" ]; then
+        bun run src/index.ts
+    elif [ -f "index.ts" ]; then
+        bun run index.ts
+    elif [ -f "src/index.js" ]; then
+        bun run src/index.js
+    elif [ -f "index.js" ]; then
+        bun run index.js
+    else
+        echo "❌ No entry point found"
+    fi
+}
+
+bun-deps() {
+    # Show dependency info
+    echo "📦 Installed packages:"
+    ls node_modules 2>/dev/null | wc -l
+    echo ""
+    echo "📄 package.json scripts:"
+    cat package.json 2>/dev/null | grep -A 20 '"scripts"' | head -20
+}
+
+# Auto-complete for bun (basic)
+_bun_complete() {
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    COMPREPLY=( $(compgen -W "run install add remove init test build repl create x" -- "$cur") )
+}
+complete -F _bun_complete bun 2>/dev/null || true
+
+echo "✅ Bun environment loaded!"
+echo "   Commands: bi, ba, br, bt, bb, bun-new, bun-server"
